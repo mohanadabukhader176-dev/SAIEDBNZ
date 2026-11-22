@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>حلقة سعيد بن زيد لتحفيظ القرآن الكريم</title>
+    <!-- خط تجوال العربي المريح للعين -->
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #1b4332;
+            --primary-light: #2d6a4f;
+            --gold: #d4a373;
+            --gold-light: #faedcd;
+            --bg: #f8f9fa;
+            --card-bg: #ffffff;
+            --text: #212529;
+            --text-muted: #6c757d;
+            --border: #e9ecef;
+            --danger: #d90429;
+            --success: #2b9348;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Tajawal', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            padding-bottom: 40px;
+        }
+
+        /* شاشة الترحيب (Splash Screen) */
+        #splash-screen {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(135deg, var(--primary) 0%, #081c15 100%);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            z-index: 9999;
+            padding: 20px;
+            transition: opacity 0.6s ease, visibility 0.6s ease;
+        }
+
+        #splash-screen.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .splash-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+            animation: float 2s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        .splash-title {
+            font-size: 26px;
+            font-weight: 800;
+            color: var(--gold-light);
+            margin-bottom: 8px;
+        }
+
+        .splash-subtitle {
+            font-size: 16px;
+            color: #d8f3dc;
+            max-width: 320px;
+        }
+
+        /* الحاوية الرئيسية */
+        .container {
+            max-width: 540px;
+            margin: 0 auto;
+            padding: 16px;
+        }
+
+        /* الهيدر */
+        header {
+            background: var(--primary);
+            color: white;
+            padding: 20px 16px;
+            border-radius: 0 0 24px 24px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(27, 67, 50, 0.15);
+            margin-bottom: 16px;
+        }
+
+        header h1 {
+            font-size: 22px;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
+
+        header p {
+            font-size: 13px;
+            color: var(--gold-light);
+        }
+
+        /* شريط نصيحة الشيخ */
+        .tip-box {
+            background: var(--gold-light);
+            border-right: 4px solid var(--gold);
+            padding: 12px 14px;
+            border-radius: 12px;
+            margin-bottom: 18px;
+            font-size: 14px;
+            color: #5c4018;
+        }
+
+        .tip-box strong {
+            display: block;
+            margin-bottom: 2px;
+            color: var(--primary);
+            font-size: 13px;
+        }
+
+        /* قائمة الطلاب الخفيفة */
+        .section-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .student-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .student-row {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+        }
+
+        .student-row:active {
+            transform: scale(0.98);
+        }
+
+        .student-info-mini {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            object-fit: cover;
+            background: #e9f5db;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 18px;
+            border: 2px solid var(--gold);
+            flex-shrink: 0;
+        }
+
+        .student-name {
+            font-weight: 700;
+            font-size: 16px;
+            color: var(--text);
+        }
+
+        .student-track {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .points-badge {
+            background: #e9f5db;
+            color: var(--primary);
+            font-weight: 800;
+            font-size: 14px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            white-space: nowrap;
+        }
+
+        /* عرض تفاصيل الطالب */
+        .card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 16px;
+            border: 1px solid var(--border);
+            margin-bottom: 14px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 10px 16px;
+            border-radius: 10px;
+            border: none;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: opacity 0.2s;
+            width: 100%;
+        }
+
+        .btn:active { opacity: 0.85; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-gold { background: var(--gold); color: #2b1d07; }
+        .btn-outline { background: transparent; border: 1.5px solid var(--primary); color: var(--primary); }
+        .btn-success { background: var(--success); color: white; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-sm { padding: 6px 12px; font-size: 13px; width: auto; }
+
+        .day-card {
+            background: #fcfdfc;
+            border: 1px solid #e2ece9;
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 10px;
+        }
+
+        .day-title {
+            font-weight: 800;
+            color: var(--primary);
+            font-size: 14px;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .day-content {
+            font-size: 14px;
+            color: #343a40;
+            white-space: pre-line;
+        }
+
+        /* النماذج والحقول */
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 4px;
+            color: var(--primary);
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ced4da;
+            border-radius: 10px;
+            font-size: 14px;
+            background: #fff;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        textarea.form-control {
+            resize: vertical;
+            min-height: 65px;
+        }
+
+        /* أدوات التحكم بالنقاط */
+        .points-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #f1f8f5;
+            padding: 10px;
+            border-radius: 12px;
+            justify-content: space-between;
+        }
+
+        .points-btns {
+            display: flex;
+            gap: 8px;
+        }
+
+        .circle-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            border: none;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* إخفاء الأقسام */
+        .view { display: none; }
+        .view.active { display: block; }
+
+        .footer-admin-link {
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        .footer-admin-link button {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 13px;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+
+        /* رسالة التنبيه */
+        #toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #212529;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-size: 14px;
+            z-index: 10000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            white-space: nowrap;
+        }
+        #toast.show { opacity: 1; }
+    </style>
+</head>
+<body>
+
+    <!-- شاشة ترحيبية خفيفة (3.5 ثوانٍ) -->
+    <div id="splash-screen">
+        <div class="splash-icon">📖</div>
+        <div class="splash-title">حلقة سعيد بن زيد</div>
+        <div class="splash-subtitle">نعلّم أبناءنا القرآن الكريم وتصحيح التلاوة وأحكام التجويد</div>
+    </div>
+
+    <!-- الهيدر الثابت -->
+    <header>
+        <h1>🕌 حلقة سعيد بن زيد</h1>
+        <p>مسار تصحيح التلاوة (جزء عمّ وتبارك) وأحكام التجويد</p>
+    </header>
+
+    <div class="container">
+
+        <!-- 1. الواجهة الرئيسية (قائمة الطلاب للأهالي) -->
+        <div id="view-home" class="view active">
+            <div class="tip-box">
+                <strong>📢 توجيه ونصيحة الشيخ للأهالي:</strong>
+                <span id="display-sheikh-tip">جاري التحميل...</span>
+            </div>
+
+            <div class="section-title">
+                <span>👨‍🎓 طلاب الحلقة (اضغط على اسم الطالب)</span>
+                <span id="students-count" style="font-size: 13px; color: var(--text-muted);"></span>
+            </div>
+
+            <div id="students-list" class="student-list">
+                <p style="text-align:center; color: var(--text-muted); padding: 20px;">جاري تحميل قائمة الطلاب...</p>
+            </div>
+
+            <div class="footer-admin-link">
+                <button onclick="openAdminLogin()">🔒 دخول الشيخ (لوحة التحكم)</button>
+            </div>
+        </div>
+
+        <!-- 2. صفحة تفاصيل الطالب (لولي الأمر) -->
+        <div id="view-student" class="view">
+            <button class="btn btn-outline btn-sm" onclick="showView('view-home')" style="margin-bottom: 12px;">
+                ➡️ العودة لقائمة الطلاب
+            </button>
+
+            <div class="card" style="text-align: center;">
+                <div id="detail-avatar-container" style="display: flex; justify-content: center; margin-bottom: 10px;"></div>
+                <h2 id="detail-name" style="color: var(--primary); font-size: 22px;"></h2>
+                <div style="margin: 8px 0;">
+                    <span class="points-badge" style="font-size: 16px; padding: 6px 16px;">
+                        ⭐ رصيد النقاط: <span id="detail-points">0</span>
+                    </span>
+                </div>
+                <p id="detail-desc" style="font-size: 14px; color: #495057; background: #f8f9fa; padding: 10px; border-radius: 10px; margin-top: 10px;"></p>
+            </div>
+
+            <div class="card">
+                <h3 style="font-size: 16px; color: var(--primary); margin-bottom: 12px;">📅 سجل المتابعة الأسبوعي</h3>
+                
+                <div class="day-card">
+                    <div class="day-title">🟢 يوم الخميس:</div>
+                    <div class="day-content" id="detail-thu">لا يوجد تسجيل بعد</div>
+                </div>
+
+                <div class="day-card">
+                    <div class="day-title">🟢 يوم الجمعة:</div>
+                    <div class="day-content" id="detail-fri">لا يوجد تسجيل بعد</div>
+                </div>
+
+                <div class="day-card">
+                    <div class="day-title">🟢 يوم السبت:</div>
+                    <div class="day-content" id="detail-sat">لا يوجد تسجيل بعد</div>
+                </div>
+            </div>
+
+            <!-- قسم تفاعل ولي الأمر -->
+            <div class="card" style="border-color: var(--gold);">
+                <h3 style="font-size: 15px; color: var(--primary); margin-bottom: 10px;">✍️ مساحة ولي الأمر</h3>
+                
+                <div class="form-group">
+                    <label>رقم هاتف ولي الأمر (للتواصل عند الحاجة):</label>
+                    <input type="tel" id="parent-phone-input" class="form-control" placeholder="مثال: 09xxxxxxxx">
+                </div>
+
+                <div class="form-group">
+                    <label>ملاحظة أو رسالة للشيخ (اختياري):</label>
+                    <input type="text" id="parent-note-input" class="form-control" placeholder="اكتب ملاحظتك هنا...">
+                </div>
+
+                <button id="btn-parent-ack" class="btn btn-success" onclick="saveParentAck()">
+                    ✅ تأكيد الاطلاع والتوقيع وحفظ الرقم
+                </button>
+                <p id="parent-ack-status" style="font-size: 12px; color: var(--success); text-align: center; margin-top: 8px;"></p>
+            </div>
+        </div>
+
+        <!-- 3. لوحة تحكم الشيخ -->
+        <div id="view-admin" class="view">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                <h2 style="font-size: 18px; color: var(--primary);">⚙️ لوحة تحكم الشيخ</h2>
+                <button class="btn btn-outline btn-sm" onclick="showView('view-home')">خروج للرئيسية</button>
+            </div>
+
+            <!-- تعديل النصيحة العامة للأهالي -->
+            <div class="card">
+                <label style="font-weight: 700; color: var(--primary); font-size: 14px; display: block; margin-bottom: 6px;">📢 تعديل نصيحة الشيخ العامة للأهالي:</label>
+                <textarea id="admin-tip-input" class="form-control" rows="2"></textarea>
+                <button class="btn btn-gold btn-sm" style="margin-top: 8px;" onclick="saveGeneralTip()">حفظ النصيحة</button>
+            </div>
+
+            <!-- إضافة طالب جديد -->
+            <div class="card">
+                <h3 style="font-size: 15px; color: var(--primary); margin-bottom: 10px;">➕ إضافة طالب جديد للحلقة</h3>
+                <div style="display: flex; gap: 8px;">
+                    <input type="text" id="new-student-name" class="form-control" placeholder="اسم الطالب الثلاثي...">
+                    <button class="btn btn-primary btn-sm" onclick="addStudent()">إضافة</button>
+                </div>
+            </div>
+
+            <!-- قائمة الطلاب للتعديل -->
+            <h3 style="font-size: 15px; color: var(--primary); margin-bottom: 10px;">📝 إدارة الطلاب (اضغط للتعديل)</h3>
+            <div id="admin-students-list" class="student-list"></div>
+
+            <!-- تغيير الرمز السري -->
+            <div class="card" style="margin-top: 20px;">
+                <label style="font-size: 13px; font-weight: 700;">🔑 تغيير الرمز السري للوحة التحكم:</label>
+                <div style="display: flex; gap: 8px; margin-top: 6px;">
+                    <input type="text" id="new-pin-input" class="form-control" placeholder="الرمز السري الجديد">
+                    <button class="btn btn-outline btn-sm" onclick="changeAdminPin()">تغيير</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. تعديل بيانات طالب محدد (للشيخ) -->
+        <div id="view-edit-student" class="view">
+            <button class="btn btn-outline btn-sm" onclick="showView('view-admin')" style="margin-bottom: 12px;">
+                ➡️ العودة للوحة التحكم
+            </button>
+
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                    <h3 id="edit-title" style="color: var(--primary);">تعديل بيانات الطالب</h3>
+                    <button class="btn btn-success btn-sm" onclick="shareViaWhatsapp()">📲 واتساب</button>
+                </div>
+
+                <!-- النقاط -->
+                <div class="form-group">
+                    <label>⭐ التحكم بالنقاط:</label>
+                    <div class="points-control">
+                        <span style="font-weight: 800; font-size: 18px; color: var(--primary);" id="edit-points-display">0 نقطة</span>
+                        <div class="points-btns">
+                            <button class="circle-btn" style="background: var(--success); color: white;" onclick="adjustPoints(1)">+</button>
+                            <button class="circle-btn" style="background: var(--danger); color: white;" onclick="adjustPoints(-1)">-</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>اسم الطالب:</label>
+                    <input type="text" id="edit-name" class="form-control">
+                </div>
+
+                <div class="form-group">
+                    <label>رابط الصورة الشخصية (اختياري):</label>
+                    <input type="url" id="edit-photo" class="form-control" placeholder="https://...">
+                </div>
+
+                <div class="form-group">
+                    <label>رقم هاتف ولي الأمر:</label>
+                    <input type="tel" id="edit-phone" class="form-control" placeholder="لم يضفه ولي الأمر بعد">
+                </div>
+
+                <div id="admin-parent-note-box" style="background: #fff3cd; padding: 8px 12px; border-radius: 8px; font-size: 13px; margin-bottom: 12px; display: none;"></div>
+
+                <div class="form-group">
+                    <label>وصف عام للطالب (سلوكه، مستواه في التجويد):</label>
+                    <textarea id="edit-desc" class="form-control" placeholder="مثال: مجتهد في أحكام النون الساكنة، يحتاج هدوء أكثر..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>📅 يوم الخميس (التلاوة، التجويد، السلوك):</label>
+                    <textarea id="edit-thu" class="form-control" placeholder="اكتب ما تم إنجازه يوم الخميس..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>📅 يوم الجمعة (التلاوة، التجويد، السلوك):</label>
+                    <textarea id="edit-fri" class="form-control" placeholder="اكتب ما تم إنجازه يوم الجمعة..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>📅 يوم السبت (التلاوة، التجويد، السلوك):</label>
+                    <textarea id="edit-sat" class="form-control" placeholder="اكتب ما تم إنجازه يوم السبت..."></textarea>
+                </div>
+
+                <button class="btn btn-primary" onclick="saveStudentChanges()" style="margin-bottom: 10px;">
+                    💾 حفظ كافة التعديلات
+                </button>
+
+                <button class="btn btn-danger btn-sm" onclick="deleteCurrentStudent()" style="width: 100%; margin-top: 10px;">
+                    🗑️ حذف الطالب نهائياً
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <div id="toast">تم الحفظ بنجاح</div>
+
+    <!-- ربط Firebase -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getFirestore, collection, doc, setDoc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCtT_bIGNjcM54RCW9ioUbA0Xm20fsci14",
+            authDomain: "saad-bn-zaid.firebaseapp.com",
+            projectId: "saad-bn-zaid",
+            storageBucket: "saad-bn-zaid.firebasestorage.app",
+            messagingSenderId: "683755355140",
+            appId: "1:683755355140:web:4c3d4eb8903cae4617c951",
+            measurementId: "G-P4MYCHM4GK"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // متغيرات الحالة
+        let studentsData = [];
+        let currentStudentId = null;
+        let currentPoints = 0;
+        let adminPin = "1234"; // الرمز الافتراضي
+
+        // إخفاء شاشة الترحيب بعد 3.5 ثانية
+        setTimeout(() => {
+            document.getElementById('splash-screen').classList.add('hidden');
+        }, 3500);
+
+        // دالة إظهار الإشعارات السريعة
+        window.showToast = (msg) => {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2500);
+        };
+
+        // التنقل بين الصفحات
+        window.showView = (viewId) => {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+            window.scrollTo(0, 0);
+        };
+
+        // تحميل الإعدادات العامة (نصيحة الشيخ + الرمز السري)
+        const settingsRef = doc(db, "settings", "general");
+        onSnapshot(settingsRef, (docSnap) => {
+            if (docSnap.exists()) {
+                const data = docSnap.data();
+                document.getElementById('display-sheikh-tip').textContent = data.tip || "أهلاً بأولياء الأمور الكرام، متابعتكم لأبنائكم سر نجاحهم في حفظ كتاب الله.";
+                document.getElementById('admin-tip-input').value = data.tip || "";
+                if (data.pin) adminPin = data.pin;
+            } else {
+                // إنشاء إعدادات افتراضية أول مرة
+                setDoc(settingsRef, {
+                    tip: "أهلاً بأولياء الأمور الكرام، نرجو تشجيع الأبناء على مراجعة ورد التلاوة قبل الحضور.",
+                    pin: "1234"
+                });
+            }
+        });
+
+        // الاستماع المباشر لقائمة الطلاب
+        const studentsCol = collection(db, "students");
+        onSnapshot(studentsCol, (snapshot) => {
+            studentsData = [];
+            snapshot.forEach((doc) => {
+                studentsData.push({ id: doc.id, ...doc.data() });
+            });
+            // ترتيب الطلاب أبجدياً
+            studentsData.sort((a, b) => (a.name || "").localeCompare(b.name || "", 'ar'));
+            renderStudentsList();
+            renderAdminStudentsList();
+        });
+
+        // عرض الطلاب في الواجهة الرئيسية للأهالي
+        function renderStudentsList() {
+            const listEl = document.getElementById('students-list');
+            document.getElementById('students-count').textContent = `(${studentsData.length} طلاب)`;
+
+            if (studentsData.length === 0) {
+                listEl.innerHTML = `<p style="text-align:center; color: var(--text-muted); padding: 20px;">لا يوجد طلاب مضافون حالياً.</p>`;
+                return;
+            }
+
+            listEl.innerHTML = studentsData.map(st => {
+                const avatarHtml = st.photo 
+                    ? `<img src="${st.photo}" class="avatar" onerror="this.style.display='none'">`
+                    : `<div class="avatar">${(st.name || "ط").charAt(0)}</div>`;
+
+                return `
+                    <div class="student-row" onclick="openStudentDetails('${st.id}')">
+                        <div class="student-info-mini">
+                            ${avatarHtml}
+                            <div>
+                                <div class="student-name">${st.name}</div>
+                                <div class="student-track">اضغط لعرض التقرير الأسبوعي</div>
+                            </div>
+                        </div>
+                        <div class="points-badge">⭐ ${st.points || 0}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // عرض الطلاب في لوحة تحكم الشيخ
+        function renderAdminStudentsList() {
+            const adminListEl = document.getElementById('admin-students-list');
+            adminListEl.innerHTML = studentsData.map(st => `
+                <div class="student-row" onclick="openEditStudent('${st.id}')">
+                    <div>
+                        <div class="student-name">${st.name}</div>
+                        <div class="student-track">
+                            ${st.parentAck ? '✅ اطّلع ولي الأمر' : '⏳ بانتظار اطلاع الأهل'} 
+                            ${st.phone ? ' | 📞 ' + st.phone : ''}
+                        </div>
+                    </div>
+                    <div class="points-badge">تعديل ✏️</div>
+                </div>
+            `).join('');
+        }
+
+        // فتح صفحة الطالب لولي الأمر
+        window.openStudentDetails = (id) => {
+            const st = studentsData.find(s => s.id === id);
+            if (!st) return;
+            currentStudentId = id;
+
+            const avatarContainer = document.getElementById('detail-avatar-container');
+            avatarContainer.innerHTML = st.photo 
+                ? `<img src="${st.photo}" class="avatar" style="width:72px; height:72px; font-size:28px;">`
+                : `<div class="avatar" style="width:72px; height:72px; font-size:28px;">${(st.name || "ط").charAt(0)}</div>`;
+
+            document.getElementById('detail-name').textContent = st.name;
+            document.getElementById('detail-points').textContent = st.points || 0;
+            document.getElementById('detail-desc').textContent = st.desc || "طالب مجتهد في حلقة تصحيح التلاوة.";
+            
+            document.getElementById('detail-thu').textContent = st.thu || "لم يتم تسجيل ملاحظات لهذا اليوم بعد.";
+            document.getElementById('detail-fri').textContent = st.fri || "لم يتم تسجيل ملاحظات لهذا اليوم بعد.";
+            document.getElementById('detail-sat').textContent = st.sat || "لم يتم تسجيل ملاحظات لهذا اليوم بعد.";
+
+            document.getElementById('parent-phone-input').value = st.phone || "";
+            document.getElementById('parent-note-input').value = st.parentNote || "";
+            document.getElementById('parent-ack-status').textContent = st.parentAck ? `تم التأكيد بتاريخ: ${st.parentAck}` : "";
+
+            showView('view-student');
+        };
+
+        // حفظ توقيع ورقم ولي الأمر
+        window.saveParentAck = async () => {
+            if (!currentStudentId) return;
+            const phone = document.getElementById('parent-phone-input').value.trim();
+            const note = document.getElementById('parent-note-input').value.trim();
+            const now = new Date().toLocaleDateString('ar-EG', { weekday: 'long', month: 'short', day: 'numeric' });
+
+            await updateDoc(doc(db, "students", currentStudentId), {
+                phone: phone,
+                parentNote: note,
+                parentAck: now
+            });
+
+            document.getElementById('parent-ack-status').textContent = `تم التأكيد والحفظ بتاريخ: ${now}`;
+            showToast("جزاكم الله خيراً، تم إرسال التأكيد للشيخ ✅");
+        };
+
+        // دخول لوحة تحكم الشيخ
+        window.openAdminLogin = () => {
+            const enteredPin = prompt("أدخل الرمز السري الخاص بالشيخ (الافتراضي 1234):");
+            if (enteredPin === adminPin) {
+                showView('view-admin');
+            } else if (enteredPin !== null) {
+                alert("الرمز السري غير صحيح!");
+            }
+        };
+
+        // حفظ نصيحة الشيخ العامة
+        window.saveGeneralTip = async () => {
+            const newTip = document.getElementById('admin-tip-input').value.trim();
+            await updateDoc(settingsRef, { tip: newTip });
+            showToast("تم تحديث النصيحة للأهالي");
+        };
+
+        // تغيير الرمز السري
+        window.changeAdminPin = async () => {
+            const newPin = document.getElementById('new-pin-input').value.trim();
+            if (newPin.length < 4) {
+                alert("يرجى إدخال رمز مكون من 4 أرقام على الأقل");
+                return;
+            }
+            await updateDoc(settingsRef, { pin: newPin });
+            document.getElementById('new-pin-input').value = "";
+            showToast("تم تغيير الرمز السري بنجاح 🔑");
+        };
+
+        // إضافة طالب جديد
+        window.addStudent = async () => {
+            const nameInput = document.getElementById('new-student-name');
+            const name = nameInput.value.trim();
+            if (!name) return;
+
+            await addDoc(studentsCol, {
+                name: name,
+                points: 10,
+                photo: "",
+                phone: "",
+                desc: "مسار تصحيح التلاوة - جزء عم وتبارك",
+                thu: "",
+                fri: "",
+                sat: "",
+                parentAck: "",
+                parentNote: ""
+            });
+
+            nameInput.value = "";
+            showToast("تمت إضافة الطالب بنجاح");
+        };
+
+        // فتح صفحة تعديل الطالب للشيخ
+        window.openEditStudent = (id) => {
+            const st = studentsData.find(s => s.id === id);
+            if (!st) return;
+            currentStudentId = id;
+            currentPoints = st.points || 0;
+
+            document.getElementById('edit-title').textContent = `تعديل: ${st.name}`;
+            document.getElementById('edit-points-display').textContent = `${currentPoints} نقطة`;
+            document.getElementById('edit-name').value = st.name || "";
+            document.getElementById('edit-photo').value = st.photo || "";
+            document.getElementById('edit-phone').value = st.phone || "";
+            document.getElementById('edit-desc').value = st.desc || "";
+            document.getElementById('edit-thu').value = st.thu || "";
+            document.getElementById('edit-fri').value = st.fri || "";
+            document.getElementById('edit-sat').value = st.sat || "";
+
+            const noteBox = document.getElementById('admin-parent-note-box');
+            if (st.parentNote || st.parentAck) {
+                noteBox.style.display = "block";
+                noteBox.innerHTML = `<strong>تفاعل ولي الأمر:</strong> ${st.parentAck ? 'اطلع بتاريخ ' + st.parentAck : ''} ${st.parentNote ? '<br>💬 رسالة الأهل: ' + st.parentNote : ''}`;
+            } else {
+                noteBox.style.display = "none";
+            }
+
+            showView('view-edit-student');
+        };
+
+        // زيادة أو إنقاص النقاط
+        window.adjustPoints = (amount) => {
+            currentPoints += amount;
+            document.getElementById('edit-points-display').textContent = `${currentPoints} نقطة`;
+        };
+
+        // حفظ تعديلات الطالب
+        window.saveStudentChanges = async () => {
+            if (!currentStudentId) return;
+
+            await updateDoc(doc(db, "students", currentStudentId), {
+                name: document.getElementById('edit-name').value.trim(),
+                photo: document.getElementById('edit-photo').value.trim(),
+                phone: document.getElementById('edit-phone').value.trim(),
+                points: currentPoints,
+                desc: document.getElementById('edit-desc').value.trim(),
+                thu: document.getElementById('edit-thu').value.trim(),
+                fri: document.getElementById('edit-fri').value.trim(),
+                sat: document.getElementById('edit-sat').value.trim()
+            });
+
+            showToast("تم حفظ بيانات الطالب بنجاح ✅");
+            showView('view-admin');
+        };
+
+        // حذف الطالب
+        window.deleteCurrentStudent = async () => {
+            if (!currentStudentId) return;
+            if (confirm("هل أنت متأكد من حذف هذا الطالب نهائياً؟")) {
+                await deleteDoc(doc(db, "students", currentStudentId));
+                showToast("تم حذف الطالب");
+                showView('view-admin');
+            }
+        };
+
+        // مشاركة تقرير الطالب عبر واتساب مباشرة
+        window.shareViaWhatsapp = () => {
+            const name = document.getElementById('edit-name').value;
+            const phone = document.getElementById('edit-phone').value.replace(/\D/g, '');
+            const desc = document.getElementById('edit-desc').value;
+            const thu = document.getElementById('edit-thu').value;
+            const fri = document.getElementById('edit-fri').value;
+            const sat = document.getElementById('edit-sat').value;
+
+            let msg = `*تقرير الطالب: ${name}*\n`;
+            msg += `🕌 *حلقة سعيد بن زيد*\n`;
+            msg += `⭐ *رصيد النقاط:* ${currentPoints}\n`;
+            if (desc) msg += `📝 *ملاحظة عامة:* ${desc}\n`;
+            if (thu) msg += `\n📅 *الخميس:* ${thu}`;
+            if (fri) msg += `\n📅 *الجمعة:* ${fri}`;
+            if (sat) msg += `\n📅 *السبت:* ${sat}`;
+
+            const encodedMsg = encodeURIComponent(msg);
+            const url = phone ? `https://wa.me/${phone}?text=${encodedMsg}` : `https://wa.me/?text=${encodedMsg}`;
+            window.open(url, '_blank');
+        };
+    </script>
+</body>
+</html>
