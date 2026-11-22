@@ -18,7 +18,9 @@
             --text-muted: #6c757d;
             --border: #e9ecef;
             --danger: #d90429;
+            --danger-bg: #fff0f3;
             --success: #2b9348;
+            --success-bg: #e9f5db;
         }
 
         * {
@@ -239,23 +241,78 @@
         .btn-danger { background: var(--danger); color: white; }
         .btn-sm { padding: 6px 12px; font-size: 13px; width: auto; }
 
+        /* بطاقة اليوم في صفحة الطالب */
         .day-card {
             background: #fcfdfc;
             border: 1px solid #e2ece9;
             border-radius: 12px;
             padding: 12px;
             margin-bottom: 10px;
+            transition: all 0.2s ease;
+        }
+
+        .day-card.status-present {
+            border-right: 4px solid var(--success);
+            background: #f9fdf9;
+        }
+
+        .day-card.status-absent {
+            border-right: 4px solid var(--danger);
+            background: #fffafb;
+        }
+
+        .day-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
         }
 
         .day-title {
             font-weight: 800;
             color: var(--primary);
             font-size: 14px;
-            margin-bottom: 4px;
             display: flex;
             align-items: center;
             gap: 6px;
         }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 20px;
+        }
+
+        .status-pill.present {
+            background: var(--success-bg);
+            color: var(--success);
+        }
+
+        .status-pill.absent {
+            background: var(--danger-bg);
+            color: var(--danger);
+        }
+
+        .status-pill.none {
+            background: #f1f3f5;
+            color: var(--text-muted);
+        }
+
+        .dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+
+        .dot-green { background-color: var(--success); box-shadow: 0 0 0 2px rgba(43, 147, 72, 0.2); }
+        .dot-red { background-color: var(--danger); box-shadow: 0 0 0 2px rgba(217, 4, 41, 0.2); }
+        .dot-gray { background-color: #adb5bd; }
 
         .day-content {
             font-size: 14px;
@@ -265,14 +322,14 @@
 
         /* النماذج والحقول */
         .form-group {
-            margin-bottom: 12px;
+            margin-bottom: 14px;
         }
 
         .form-group label {
             display: block;
             font-size: 13px;
             font-weight: 700;
-            margin-bottom: 4px;
+            margin-bottom: 5px;
             color: var(--primary);
         }
 
@@ -293,6 +350,48 @@
         textarea.form-control {
             resize: vertical;
             min-height: 65px;
+        }
+
+        /* أزرار تحديد الحضور والغياب للشيخ */
+        .attendance-selector {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 6px;
+        }
+
+        .att-btn {
+            flex: 1;
+            padding: 6px 8px;
+            border-radius: 8px;
+            border: 1.5px solid #dee2e6;
+            background: #f8f9fa;
+            font-size: 12px;
+            font-weight: 700;
+            color: #495057;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            transition: all 0.15s;
+        }
+
+        .att-btn.active-present {
+            background: var(--success-bg);
+            border-color: var(--success);
+            color: var(--success);
+        }
+
+        .att-btn.active-absent {
+            background: var(--danger-bg);
+            border-color: var(--danger);
+            color: var(--danger);
+        }
+
+        .att-btn.active-none {
+            background: #e9ecef;
+            border-color: #adb5bd;
+            color: #495057;
         }
 
         /* أدوات التحكم بالنقاط */
@@ -360,6 +459,146 @@
             white-space: nowrap;
         }
         #toast.show { opacity: 1; }
+
+        /* حاوية التقرير الأسبوعي المخصصة للطباعة وحفظ PDF */
+        #printable-report {
+            display: none;
+        }
+
+        @media print {
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            body {
+                background: #ffffff !important;
+                color: #000000 !important;
+                padding: 0 !important;
+            }
+
+            #splash-screen,
+            header,
+            .container,
+            #toast {
+                display: none !important;
+            }
+
+            #printable-report {
+                display: block !important;
+                padding: 16px;
+                direction: rtl;
+            }
+
+            .report-header {
+                text-align: center;
+                border-bottom: 2px solid #1b4332;
+                padding-bottom: 12px;
+                margin-bottom: 18px;
+            }
+
+            .report-header h1 {
+                color: #1b4332;
+                font-size: 22px;
+                margin-bottom: 4px;
+            }
+
+            .report-header p {
+                font-size: 13px;
+                color: #495057;
+            }
+
+            .report-student-card {
+                border: 1px solid #ced4da;
+                border-radius: 10px;
+                padding: 12px 14px;
+                margin-bottom: 14px;
+                page-break-inside: avoid;
+                break-inside: avoid;
+            }
+
+            .report-student-top {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                border-bottom: 1px solid #e9ecef;
+                padding-bottom: 6px;
+                margin-bottom: 8px;
+            }
+
+            .report-student-name {
+                font-size: 16px;
+                font-weight: 800;
+                color: #1b4332;
+            }
+
+            .report-student-points {
+                font-size: 13px;
+                font-weight: 700;
+            }
+
+            .report-day-row {
+                font-size: 13px;
+                margin-bottom: 6px;
+                white-space: pre-line;
+                display: flex;
+                align-items: flex-start;
+                gap: 6px;
+            }
+
+            .report-day-label {
+                font-weight: 700;
+                color: #1b4332;
+                white-space: nowrap;
+            }
+
+            .print-badge-present {
+                color: #2b9348;
+                font-weight: 800;
+                font-size: 12px;
+            }
+
+            .print-badge-absent {
+                color: #d90429;
+                font-weight: 800;
+                font-size: 12px;
+            }
+
+            .absence-day-box {
+                border: 1px solid #ced4da;
+                border-radius: 10px;
+                padding: 14px;
+                margin-bottom: 16px;
+                page-break-inside: avoid;
+                break-inside: avoid;
+            }
+
+            .absence-day-title {
+                font-size: 16px;
+                font-weight: 800;
+                color: #d90429;
+                border-bottom: 1px solid #f1f3f5;
+                padding-bottom: 6px;
+                margin-bottom: 10px;
+                display: flex;
+                justify-content: space-between;
+            }
+
+            .absence-list {
+                list-style: none;
+                padding: 0;
+            }
+
+            .absence-list li {
+                padding: 6px 0;
+                border-bottom: 1px dashed #e9ecef;
+                font-size: 14px;
+            }
+
+            .absence-list li:last-child {
+                border-bottom: none;
+            }
+        }
     </style>
 </head>
 <body>
@@ -387,7 +626,7 @@
             </div>
 
             <div class="section-title">
-                <span>👨‍🎓 طلاب الحلقة (اضغط على اسم الطالب)</span>
+                <span>👨‍🎓 طلاب الحلقة</span>
                 <span id="students-count" style="font-size: 13px; color: var(--text-muted);"></span>
             </div>
 
@@ -418,20 +657,35 @@
             </div>
 
             <div class="card">
-                <h3 style="font-size: 16px; color: var(--primary); margin-bottom: 12px;">📅 سجل المتابعة الأسبوعي</h3>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 6px;">
+                    <h3 style="font-size: 16px; color: var(--primary);">📅 سجل الحضور والمتابعة الأسبوعي</h3>
+                    <div style="display: flex; gap: 10px; font-size: 11px; color: var(--text-muted);">
+                        <span><span class="dot dot-green"></span> حاضر</span>
+                        <span><span class="dot dot-red"></span> غائب</span>
+                    </div>
+                </div>
                 
-                <div class="day-card">
-                    <div class="day-title">🟢 يوم الخميس:</div>
+                <div class="day-card" id="card-thu">
+                    <div class="day-header">
+                        <div class="day-title">📅 يوم الخميس</div>
+                        <span id="badge-thu" class="status-pill none"></span>
+                    </div>
                     <div class="day-content" id="detail-thu">لا يوجد تسجيل بعد</div>
                 </div>
 
-                <div class="day-card">
-                    <div class="day-title">🟢 يوم الجمعة:</div>
+                <div class="day-card" id="card-fri">
+                    <div class="day-header">
+                        <div class="day-title">📅 يوم الجمعة</div>
+                        <span id="badge-fri" class="status-pill none"></span>
+                    </div>
                     <div class="day-content" id="detail-fri">لا يوجد تسجيل بعد</div>
                 </div>
 
-                <div class="day-card">
-                    <div class="day-title">🟢 يوم السبت:</div>
+                <div class="day-card" id="card-sat">
+                    <div class="day-header">
+                        <div class="day-title">📅 يوم السبت</div>
+                        <span id="badge-sat" class="status-pill none"></span>
+                    </div>
                     <div class="day-content" id="detail-sat">لا يوجد تسجيل بعد</div>
                 </div>
             </div>
@@ -464,6 +718,22 @@
                 <button class="btn btn-outline btn-sm" onclick="showView('view-home')">خروج للرئيسية</button>
             </div>
 
+            <!-- قسم التقارير والطباعة (ملفان منفصلان PDF) -->
+            <div class="card" style="border-color: var(--primary-light); background: #f6fbf8;">
+                <h3 style="font-size: 15px; color: var(--primary); margin-bottom: 6px;">📄 التقارير الأسبوعية (حفظ كملف PDF)</h3>
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">
+                    اختر نوع التقرير المطلوب لتنزيله كملف PDF أو طباعته:
+                </p>
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                    <button class="btn btn-primary" onclick="downloadWeeklyPdfReport()">
+                        📥 1. التقرير الأسبوعي الكامل (الحضور والتلاوة والنقاط)
+                    </button>
+                    <button class="btn btn-danger" onclick="downloadAbsencePdfReport()">
+                        📋 2. كشف الغياب الأسبوعي (الخميس / الجمعة / السبت)
+                    </button>
+                </div>
+            </div>
+
             <!-- تعديل النصيحة العامة للأهالي -->
             <div class="card">
                 <label style="font-weight: 700; color: var(--primary); font-size: 14px; display: block; margin-bottom: 6px;">📢 تعديل نصيحة الشيخ العامة للأهالي:</label>
@@ -481,7 +751,7 @@
             </div>
 
             <!-- قائمة الطلاب للتعديل -->
-            <h3 style="font-size: 15px; color: var(--primary); margin-bottom: 10px;">📝 إدارة الطلاب (اضغط للتعديل)</h3>
+            <h3 style="font-size: 15px; color: var(--primary); margin-bottom: 10px;">📝 إدارة الطلاب</h3>
             <div id="admin-students-list" class="student-list"></div>
 
             <!-- تغيير الرمز السري -->
@@ -540,19 +810,37 @@
                     <textarea id="edit-desc" class="form-control" placeholder="مثال: مجتهد في أحكام النون الساكنة، يحتاج هدوء أكثر..."></textarea>
                 </div>
 
+                <!-- يوم الخميس -->
                 <div class="form-group">
-                    <label>📅 يوم الخميس (التلاوة، التجويد، السلوك):</label>
-                    <textarea id="edit-thu" class="form-control" placeholder="اكتب ما تم إنجازه يوم الخميس..."></textarea>
+                    <label>📅 يوم الخميس (الحضور والملاحظات):</label>
+                    <div class="attendance-selector">
+                        <button type="button" class="att-btn" id="btn-thu-present" onclick="setDayStatus('thu', 'present')"><span class="dot dot-green"></span> حاضر</button>
+                        <button type="button" class="att-btn" id="btn-thu-absent" onclick="setDayStatus('thu', 'absent')"><span class="dot dot-red"></span> غائب</button>
+                        <button type="button" class="att-btn" id="btn-thu-none" onclick="setDayStatus('thu', '')">⚪ غير محدد</button>
+                    </div>
+                    <textarea id="edit-thu" class="form-control" placeholder="اكتب ما تم إنجازه يوم الخميس أو سبب الغياب..."></textarea>
                 </div>
 
+                <!-- يوم الجمعة -->
                 <div class="form-group">
-                    <label>📅 يوم الجمعة (التلاوة، التجويد، السلوك):</label>
-                    <textarea id="edit-fri" class="form-control" placeholder="اكتب ما تم إنجازه يوم الجمعة..."></textarea>
+                    <label>📅 يوم الجمعة (الحضور والملاحظات):</label>
+                    <div class="attendance-selector">
+                        <button type="button" class="att-btn" id="btn-fri-present" onclick="setDayStatus('fri', 'present')"><span class="dot dot-green"></span> حاضر</button>
+                        <button type="button" class="att-btn" id="btn-fri-absent" onclick="setDayStatus('fri', 'absent')"><span class="dot dot-red"></span> غائب</button>
+                        <button type="button" class="att-btn" id="btn-fri-none" onclick="setDayStatus('fri', '')">⚪ غير محدد</button>
+                    </div>
+                    <textarea id="edit-fri" class="form-control" placeholder="اكتب ما تم إنجازه يوم الجمعة أو سبب الغياب..."></textarea>
                 </div>
 
+                <!-- يوم السبت -->
                 <div class="form-group">
-                    <label>📅 يوم السبت (التلاوة، التجويد، السلوك):</label>
-                    <textarea id="edit-sat" class="form-control" placeholder="اكتب ما تم إنجازه يوم السبت..."></textarea>
+                    <label>📅 يوم السبت (الحضور والملاحظات):</label>
+                    <div class="attendance-selector">
+                        <button type="button" class="att-btn" id="btn-sat-present" onclick="setDayStatus('sat', 'present')"><span class="dot dot-green"></span> حاضر</button>
+                        <button type="button" class="att-btn" id="btn-sat-absent" onclick="setDayStatus('sat', 'absent')"><span class="dot dot-red"></span> غائب</button>
+                        <button type="button" class="att-btn" id="btn-sat-none" onclick="setDayStatus('sat', '')">⚪ غير محدد</button>
+                    </div>
+                    <textarea id="edit-sat" class="form-control" placeholder="اكتب ما تم إنجازه يوم السبت أو سبب الغياب..."></textarea>
                 </div>
 
                 <button class="btn btn-primary" onclick="saveStudentChanges()" style="margin-bottom: 10px;">
@@ -567,12 +855,15 @@
 
     </div>
 
+    <!-- نسخة التقرير المجهزة للطباعة وحفظ PDF -->
+    <div id="printable-report"></div>
+
     <div id="toast">تم الحفظ بنجاح</div>
 
     <!-- ربط Firebase -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-        import { getFirestore, collection, doc, setDoc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        import { getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyCtT_bIGNjcM54RCW9ioUbA0Xm20fsci14",
@@ -591,7 +882,8 @@
         let studentsData = [];
         let currentStudentId = null;
         let currentPoints = 0;
-        let adminPin = "1234"; // الرمز الافتراضي
+        let adminPin = "1234";
+        let dayStatuses = { thu: '', fri: '', sat: '' };
 
         // إخفاء شاشة الترحيب بعد 3.5 ثانية
         setTimeout(() => {
@@ -613,6 +905,20 @@
             window.scrollTo(0, 0);
         };
 
+        // دالة ذكية لتحديد حالة الحضور والغياب (من الزر أو تلقائياً من النص)
+        function resolveAttendanceStatus(explicitStatus, noteText) {
+            if (explicitStatus === 'present' || explicitStatus === 'absent') {
+                return explicitStatus;
+            }
+            const text = (noteText || "").trim();
+            if (!text) return 'none';
+            // فحص الكلمات الدالة على الغياب تلقائياً
+            if (/(غياب|غائب|غايب|متغيب|لم يحضر|اعتذر)/i.test(text)) {
+                return 'absent';
+            }
+            return 'present';
+        }
+
         // تحميل الإعدادات العامة (نصيحة الشيخ + الرمز السري)
         const settingsRef = doc(db, "settings", "general");
         onSnapshot(settingsRef, (docSnap) => {
@@ -622,7 +928,6 @@
                 document.getElementById('admin-tip-input').value = data.tip || "";
                 if (data.pin) adminPin = data.pin;
             } else {
-                // إنشاء إعدادات افتراضية أول مرة
                 setDoc(settingsRef, {
                     tip: "أهلاً بأولياء الأمور الكرام، نرجو تشجيع الأبناء على مراجعة ورد التلاوة قبل الحضور.",
                     pin: "1234"
@@ -637,7 +942,6 @@
             snapshot.forEach((doc) => {
                 studentsData.push({ id: doc.id, ...doc.data() });
             });
-            // ترتيب الطلاب أبجدياً
             studentsData.sort((a, b) => (a.name || "").localeCompare(b.name || "", 'ar'));
             renderStudentsList();
             renderAdminStudentsList();
@@ -658,13 +962,26 @@
                     ? `<img src="${st.photo}" class="avatar" onerror="this.style.display='none'">`
                     : `<div class="avatar">${(st.name || "ط").charAt(0)}</div>`;
 
+                // نقاط مصغرة لحالة الأيام الثلاثة في القائمة الرئيسية
+                const sThu = resolveAttendanceStatus(st.thuStatus, st.thu);
+                const sFri = resolveAttendanceStatus(st.friStatus, st.fri);
+                const sSat = resolveAttendanceStatus(st.satStatus, st.sat);
+
+                const miniDots = [sThu, sFri, sSat].map(s => {
+                    if (s === 'present') return `<span class="dot dot-green" title="حاضر"></span>`;
+                    if (s === 'absent') return `<span class="dot dot-red" title="غائب"></span>`;
+                    return `<span class="dot dot-gray" title="غير محدد"></span>`;
+                }).join(' ');
+
                 return `
                     <div class="student-row" onclick="openStudentDetails('${st.id}')">
                         <div class="student-info-mini">
                             ${avatarHtml}
                             <div>
                                 <div class="student-name">${st.name}</div>
-                                <div class="student-track">اضغط لعرض التقرير الأسبوعي</div>
+                                <div class="student-track" style="display:flex; align-items:center; gap:6px; margin-top:2px;">
+                                    <span>الحضور:</span> ${miniDots}
+                                </div>
                             </div>
                         </div>
                         <div class="points-badge">⭐ ${st.points || 0}</div>
@@ -690,6 +1007,170 @@
             `).join('');
         }
 
+        // 1. تنزيل التقرير الأسبوعي الكامل كملف PDF
+        window.downloadWeeklyPdfReport = () => {
+            if (!studentsData.length) {
+                alert("لا يوجد طلاب لتصدير التقرير الأسبوعي.");
+                return;
+            }
+
+            const reportDate = new Date().toLocaleDateString('ar-EG', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+
+            const escapeHtml = (str) => String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+
+            const formatDayPrint = (dayLabel, explicitStatus, note) => {
+                const status = resolveAttendanceStatus(explicitStatus, note);
+                let statusHtml = "";
+                if (status === 'present') {
+                    statusHtml = `<span class="print-badge-present">🟢 حاضر</span>`;
+                } else if (status === 'absent') {
+                    statusHtml = `<span class="print-badge-absent">🔴 غائب</span>`;
+                } else {
+                    statusHtml = `<span style="color:#6c757d; font-size:12px;">⚪ غير محدد</span>`;
+                }
+
+                const noteText = note ? ` — ${escapeHtml(note)}` : (status === 'absent' ? " — غياب" : "");
+                return `
+                    <div class="report-day-row">
+                        <span class="report-day-label">${dayLabel}:</span>
+                        <div>${statusHtml}${noteText}</div>
+                    </div>
+                `;
+            };
+
+            const cardsHtml = studentsData.map((st, index) => `
+                <div class="report-student-card">
+                    <div class="report-student-top">
+                        <div class="report-student-name">${index + 1}. ${escapeHtml(st.name)}</div>
+                        <div class="report-student-points">⭐ النقاط: ${st.points || 0}</div>
+                    </div>
+                    ${st.desc ? `<div class="report-day-row"><span class="report-day-label">ملاحظة عامة:</span> <span>${escapeHtml(st.desc)}</span></div>` : ""}
+                    ${formatDayPrint("يوم الخميس", st.thuStatus, st.thu)}
+                    ${formatDayPrint("يوم الجمعة", st.friStatus, st.fri)}
+                    ${formatDayPrint("يوم السبت", st.satStatus, st.sat)}
+                </div>
+            `).join('');
+
+            const reportContainer = document.getElementById('printable-report');
+            reportContainer.innerHTML = `
+                <div class="report-header">
+                    <h1>حلقة سعيد بن زيد - التقرير الأسبوعي الشامل</h1>
+                    <p>متابعة الحضور والتلاوة (الخميس - الجمعة - السبت) | التاريخ: ${escapeHtml(reportDate)}</p>
+                </div>
+                ${cardsHtml}
+            `;
+
+            const originalTitle = document.title;
+            document.title = `التقرير_الأسبوعي_الشامل_حلقة_سعيد_بن_زيد`;
+            window.print();
+            setTimeout(() => {
+                document.title = originalTitle;
+            }, 500);
+        };
+
+        // 2. تنزيل ملف الغياب الأسبوعي المستقل كملف PDF
+        window.downloadAbsencePdfReport = () => {
+            if (!studentsData.length) {
+                alert("لا يوجد طلاب لتصدير كشف الغياب.");
+                return;
+            }
+
+            const reportDate = new Date().toLocaleDateString('ar-EG', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+
+            const escapeHtml = (str) => String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+
+            const days = [
+                { key: 'thu', statusKey: 'thuStatus', title: 'غياب يوم الخميس' },
+                { key: 'fri', statusKey: 'friStatus', title: 'غياب يوم الجمعة' },
+                { key: 'sat', statusKey: 'satStatus', title: 'غياب يوم السبت' }
+            ];
+
+            const daysHtml = days.map(d => {
+                const absentStudents = studentsData.filter(st => 
+                    resolveAttendanceStatus(st[d.statusKey], st[d.key]) === 'absent'
+                );
+
+                const listContent = absentStudents.length > 0
+                    ? `<ul class="absence-list">
+                        ${absentStudents.map((st, idx) => `
+                            <li>
+                                <strong>${idx + 1}. ${escapeHtml(st.name)}</strong>
+                                ${st[d.key] ? `<span style="color:#495057; font-size:13px;"> — (${escapeHtml(st[d.key])})</span>` : ''}
+                            </li>
+                        `).join('')}
+                       </ul>`
+                    : `<p style="color:#2b9348; font-size:14px; font-weight:700;">✅ لا يوجد غياب في هذا اليوم (جميع الطلاب حاضرون).</p>`;
+
+                return `
+                    <div class="absence-day-box">
+                        <div class="absence-day-title">
+                            <span>🔴 ${d.title}</span>
+                            <span>العدد: ${absentStudents.length}</span>
+                        </div>
+                        ${listContent}
+                    </div>
+                `;
+            }).join('');
+
+            const reportContainer = document.getElementById('printable-report');
+            reportContainer.innerHTML = `
+                <div class="report-header">
+                    <h1>حلقة سعيد بن زيد - كشف الغياب الأسبوعي</h1>
+                    <p>حصر الطلاب المتغيبين لأيام (الخميس - الجمعة - السبت) | التاريخ: ${escapeHtml(reportDate)}</p>
+                </div>
+                ${daysHtml}
+            `;
+
+            const originalTitle = document.title;
+            document.title = `كشف_الغياب_الأسبوعي_حلقة_سعيد_بن_زيد`;
+            window.print();
+            setTimeout(() => {
+                document.title = originalTitle;
+            }, 500);
+        };
+
+        // تحديث شكل بطاقة اليوم في صفحة ولي الأمر
+        function updateParentDayCard(dayKey, status, text) {
+            const cardEl = document.getElementById(`card-${dayKey}`);
+            const badgeEl = document.getElementById(`badge-${dayKey}`);
+            const textEl = document.getElementById(`detail-${dayKey}`);
+
+            cardEl.classList.remove('status-present', 'status-absent');
+            badgeEl.classList.remove('present', 'absent', 'none');
+
+            if (status === 'present') {
+                cardEl.classList.add('status-present');
+                badgeEl.classList.add('present');
+                badgeEl.innerHTML = `<span class="dot dot-green"></span> حاضر`;
+                textEl.textContent = text || "حضر الطالب الحلقة.";
+            } else if (status === 'absent') {
+                cardEl.classList.add('status-absent');
+                badgeEl.classList.add('absent');
+                badgeEl.innerHTML = `<span class="dot dot-red"></span> غائب`;
+                textEl.textContent = text || "تغيب الطالب عن الحلقة في هذا اليوم.";
+            } else {
+                badgeEl.classList.add('none');
+                badgeEl.innerHTML = `<span class="dot dot-gray"></span> لم يُسجّل`;
+                textEl.textContent = "لم يتم تسجيل ملاحظات لهذا اليوم بعد.";
+            }
+        }
+
         // فتح صفحة الطالب لولي الأمر
         window.openStudentDetails = (id) => {
             const st = studentsData.find(s => s.id === id);
@@ -705,9 +1186,9 @@
             document.getElementById('detail-points').textContent = st.points || 0;
             document.getElementById('detail-desc').textContent = st.desc || "طالب مجتهد في حلقة تصحيح التلاوة.";
             
-            document.getElementById('detail-thu').textContent = st.thu || "لم يتم تسجيل ملاحظات لهذا اليوم بعد.";
-            document.getElementById('detail-fri').textContent = st.fri || "لم يتم تسجيل ملاحظات لهذا اليوم بعد.";
-            document.getElementById('detail-sat').textContent = st.sat || "لم يتم تسجيل ملاحظات لهذا اليوم بعد.";
+            updateParentDayCard('thu', resolveAttendanceStatus(st.thuStatus, st.thu), st.thu);
+            updateParentDayCard('fri', resolveAttendanceStatus(st.friStatus, st.fri), st.fri);
+            updateParentDayCard('sat', resolveAttendanceStatus(st.satStatus, st.sat), st.sat);
 
             document.getElementById('parent-phone-input').value = st.phone || "";
             document.getElementById('parent-note-input').value = st.parentNote || "";
@@ -775,14 +1256,28 @@
                 phone: "",
                 desc: "مسار تصحيح التلاوة - جزء عم وتبارك",
                 thu: "",
+                thuStatus: "",
                 fri: "",
+                friStatus: "",
                 sat: "",
+                satStatus: "",
                 parentAck: "",
                 parentNote: ""
             });
 
             nameInput.value = "";
             showToast("تمت إضافة الطالب بنجاح");
+        };
+
+        // التحكم بأزرار حالة الحضور في صفحة الشيخ
+        window.setDayStatus = (day, status) => {
+            dayStatuses[day] = status;
+            ['present', 'absent', 'none'].forEach(st => {
+                const btn = document.getElementById(`btn-${day}-${st}`);
+                btn.classList.remove('active-present', 'active-absent', 'active-none');
+            });
+            const activeKey = status || 'none';
+            document.getElementById(`btn-${day}-${activeKey}`).classList.add(`active-${activeKey}`);
         };
 
         // فتح صفحة تعديل الطالب للشيخ
@@ -801,6 +1296,11 @@
             document.getElementById('edit-thu').value = st.thu || "";
             document.getElementById('edit-fri').value = st.fri || "";
             document.getElementById('edit-sat').value = st.sat || "";
+
+            // ضبط حالة الحضور الحالية للأيام الثلاثة
+            setDayStatus('thu', resolveAttendanceStatus(st.thuStatus, st.thu) === 'none' ? '' : resolveAttendanceStatus(st.thuStatus, st.thu));
+            setDayStatus('fri', resolveAttendanceStatus(st.friStatus, st.fri) === 'none' ? '' : resolveAttendanceStatus(st.friStatus, st.fri));
+            setDayStatus('sat', resolveAttendanceStatus(st.satStatus, st.sat) === 'none' ? '' : resolveAttendanceStatus(st.satStatus, st.sat));
 
             const noteBox = document.getElementById('admin-parent-note-box');
             if (st.parentNote || st.parentAck) {
@@ -823,15 +1323,22 @@
         window.saveStudentChanges = async () => {
             if (!currentStudentId) return;
 
+            const thuText = document.getElementById('edit-thu').value.trim();
+            const friText = document.getElementById('edit-fri').value.trim();
+            const satText = document.getElementById('edit-sat').value.trim();
+
             await updateDoc(doc(db, "students", currentStudentId), {
                 name: document.getElementById('edit-name').value.trim(),
                 photo: document.getElementById('edit-photo').value.trim(),
                 phone: document.getElementById('edit-phone').value.trim(),
                 points: currentPoints,
                 desc: document.getElementById('edit-desc').value.trim(),
-                thu: document.getElementById('edit-thu').value.trim(),
-                fri: document.getElementById('edit-fri').value.trim(),
-                sat: document.getElementById('edit-sat').value.trim()
+                thu: thuText,
+                thuStatus: dayStatuses.thu || (thuText ? resolveAttendanceStatus('', thuText) : ''),
+                fri: friText,
+                friStatus: dayStatuses.fri || (friText ? resolveAttendanceStatus('', friText) : ''),
+                sat: satText,
+                satStatus: dayStatuses.sat || (satText ? resolveAttendanceStatus('', satText) : '')
             });
 
             showToast("تم حفظ بيانات الطالب بنجاح ✅");
@@ -857,13 +1364,20 @@
             const fri = document.getElementById('edit-fri').value;
             const sat = document.getElementById('edit-sat').value;
 
+            const formatWaDay = (label, status, text) => {
+                const st = resolveAttendanceStatus(status, text);
+                if (st === 'none' && !text) return '';
+                const icon = st === 'absent' ? '🔴 غائب' : '🟢 حاضر';
+                return `\n📅 *${label} (${icon}):* ${text || ''}`;
+            };
+
             let msg = `*تقرير الطالب: ${name}*\n`;
             msg += `🕌 *حلقة سعيد بن زيد*\n`;
             msg += `⭐ *رصيد النقاط:* ${currentPoints}\n`;
             if (desc) msg += `📝 *ملاحظة عامة:* ${desc}\n`;
-            if (thu) msg += `\n📅 *الخميس:* ${thu}`;
-            if (fri) msg += `\n📅 *الجمعة:* ${fri}`;
-            if (sat) msg += `\n📅 *السبت:* ${sat}`;
+            msg += formatWaDay('الخميس', dayStatuses.thu, thu);
+            msg += formatWaDay('الجمعة', dayStatuses.fri, fri);
+            msg += formatWaDay('السبت', dayStatuses.sat, sat);
 
             const encodedMsg = encodeURIComponent(msg);
             const url = phone ? `https://wa.me/${phone}?text=${encodedMsg}` : `https://wa.me/?text=${encodedMsg}`;
