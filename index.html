@@ -1808,6 +1808,26 @@
             const url = phone ? `https://wa.me/${phone}?text=${encodedMsg}` : `https://wa.me/?text=${encodedMsg}`;
             window.open(url, '_blank');
         };
+        <!-- تعبئة جماعية لكل الطلاب -->
+<div class="card" style="border-color: var(--success); background: #f6fbf8;">
+    <h3 style="font-size: 15px; color: var(--primary); margin-bottom: 6px;">⚡ تعبئة جماعية لكل الطلاب</h3>
+    <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px;">
+        اكتب ما أخذه الجميع في كل يوم، وسيُسجَّل لكل الطلاب حاضرين. من سبق تسجيله غائباً في ذلك اليوم لا يتغير. بعدها عدّل من أخذ زيادة بشكل فردي.
+    </p>
+    <div class="form-group">
+        <label>📅 الخميس (للجميع):</label>
+        <textarea id="bulk-thu" class="form-control" placeholder="مثال: سورة النبأ - صورة كاملة"></textarea>
+    </div>
+    <div class="form-group">
+        <label>📅 الجمعة (للجميع):</label>
+        <textarea id="bulk-fri" class="form-control"></textarea>
+    </div>
+    <div class="form-group">
+        <label>📅 السبت (للجميع):</label>
+        <textarea id="bulk-sat" class="form-control"></textarea>
+    </div>
+    <button class="btn btn-success" onclick="applyBulkDays()">✅ تطبيق على كل الطلاب</button>
+</div>
     </script>
 </body>
 </html>
