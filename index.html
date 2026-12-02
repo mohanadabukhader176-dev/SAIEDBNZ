@@ -1807,7 +1807,86 @@
             const encodedMsg = encodeURIComponent(msg);
             const url = phone ? `https://wa.me/${phone}?text=${encodedMsg}` : `https://wa.me/?text=${encodedMsg}`;
             window.open(url, '_blank');
-        };
+        };// ===== تسجيل جماعي لكل الطلاب (HTML + JS بكود واحد) =====
+(function injectBulkCard() {
+    const days = [
+        { key: 'thu', label: 'يوم الخميس', ph: 'مثال: أخذنا جزء عمّ من سورة النبأ إلى النازعات...' },
+        { key: 'fri', label: 'يوم الجمعة', ph: 'ملاحظة عامة ليوم الجمعة...' },
+        { key: 'sat', label: 'يوم السبت', ph: 'ملاحظة عامة ليوم السبت...' }
+    ];
+
+    const groupsHtml = days.map(d => `
+        <div class="form-group">
+            <label>📅 ${d.label}:</label>
+            <select id="bulk-${d.key}-status" class="form-control" style="margin-bottom: 6px;">
+                <option value="">— بدون تغيير الحضور —</option>
+                <option value="present">🟢 الكل حاضر</option>
+                <option value="absent_excused">🟠 الكل غائب مبرر</option>
+                <option value="absent_unexcused">🔴 الكل غائب غير مبرر</option>
+            </select>
+            <textarea id="bulk-${d.key}-text" class="form-control" placeholder="${d.ph}"></textarea>
+        </div>
+    `).join('');
+
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.style.cssText = 'border-color: var(--primary-light); background: #f6fbf8;';
+    card.innerHTML = `
+        <h3 style="font-size: 15px; color: var(--primary); margin-bottom: 6px;">📣 تسجيل جماعي لكل الطلاب</h3>
+        <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">
+            اكتب مرة وحدة وبينحط لكل الطلاب. اترك اليوم فاضي إذا ما بدك تغيّره. بعدها عدّل الاستثناءات من "إدارة الطلاب".
+        </p>
+        ${groupsHtml}
+        <button class="btn btn-primary" onclick="applyBulkToAll()">💾 حفظ وتطبيق على كل الطلاب</button>
+    `;
+
+    const addStudentCard = document.getElementById('new-student-name').closest('.card');
+    addStudentCard.parentNode.insertBefore(card, addStudentCard);
+})();
+
+window.applyBulkToAll = async () => {
+    if (!studentsData.length) {
+        alert("لا يوجد طلاب في الحلقة.");
+        return;
+    }
+
+    const dayNames = { thu: 'الخميس', fri: 'الجمعة', sat: 'السبت' };
+    const payload = {};
+    const touchedDays = [];
+
+    ['thu', 'fri', 'sat'].forEach(day => {
+        const status = document.getElementById(`bulk-${day}-status`).value;
+        const text = document.getElementById(`bulk-${day}-text`).value.trim();
+        if (status) payload[`${day}Status`] = status;
+        if (text) payload[day] = text;
+        if (status || text) touchedDays.push(dayNames[day]);
+    });
+
+    if (!touchedDays.length) {
+        showToast("اختر حالة أو اكتب ملاحظة ليوم واحد على الأقل");
+        return;
+    }
+
+    const confirmed = confirm(
+        `سيتم تطبيق التسجيل على ${studentsData.length} طالب لأيام: (${touchedDays.join('، ')}).\n` +
+        `سيحلّ هذا محل ما هو مكتوب سابقاً لهذه الأيام فقط. هل تريد المتابعة؟`
+    );
+    if (!confirmed) return;
+
+    try {
+        await Promise.all(
+            studentsData.map(st => setDoc(doc(db, "students", st.id), payload, { merge: true }))
+        );
+        ['thu', 'fri', 'sat'].forEach(day => {
+            document.getElementById(`bulk-${day}-status`).value = "";
+            document.getElementById(`bulk-${day}-text`).value = "";
+        });
+        showToast("تم التطبيق على كل الطلاب ✅");
+    } catch (err) {
+        console.error(err);
+        alert("حدث خطأ أثناء الحفظ، حاول مرة ثانية.");
+    }
+};
     </script>
 </body>
 </html>
