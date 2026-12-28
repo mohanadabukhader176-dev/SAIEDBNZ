@@ -1888,5 +1888,303 @@ window.applyBulkToAll = async () => {
     }
 };
     </script>
+<!-- ===== الأرشيف الشهري: الصقه كله قبل </body> (بعد سكربت الموقع) ===== -->
+<script type="module">
+import { getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const db = getFirestore(getApp());
+const ARC = "weekly_archives";
+const settingsRef = doc(db, "settings", "general");
+const DAYS = ['thu', 'fri', 'sat'];
+const all = async c => (await getDocs(collection(db, c))).docs.map(d => ({ ...d.data(), id: d.id }));
+const esc = s => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const MAX = 100;
+const clamp = n => Math.min(MAX, Math.max(0, n || 0));
+const today = () => new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric' });
+
+function status(explicit) {
+    if (['present', 'absent_excused', 'absent_unexcused'].includes(explicit)) return explicit;
+    return explicit === 'absent' ? 'absent_unexcused' : '';
+}
+const count = (list, code) => list.reduce((n, s) => n + DAYS.filter(d => s[d + 'Status'] === code).length, 0);
+
+function weekDoc(students, extra) {
+    return {
+        scale: MAX, createdAt: new Date().toISOString(), dateLabel: today(), ...extra, students,
+        studentsCount: students.length,
+        excusedCount: count(students, 'absent_excused'),
+        unexcusedCount: count(students, 'absent_unexcused')
+    };
+}
+const snapshot = list => list.map(s => {
+    const o = { id: s.id, name: s.name || "", points: clamp(s.points), phone: s.phone || "", desc: s.desc || "", parentAck: s.parentAck || "", parentNote: s.parentNote || "" };
+    DAYS.forEach(d => { o[d] = s[d] || ""; o[d + 'Status'] = status(s[d + 'Status']); });
+    return o;
+});
+
+async function weekId() {
+    const saved = (await getDoc(settingsRef)).data()?.currentWeekId;
+    if (saved) return saved;
+    const id = 'week_' + Date.now();
+    await setDoc(settingsRef, { currentWeekId: id }, { merge: true });
+    return id;
+}
+
+async function makeMonths() {
+    let made = 0;
+    while (true) {
+        const archives = await all(ARC);
+        const weeks = archives.filter(a => a.closed === true && a.scale === MAX).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+        if (weeks.length < 4) return made;
+        const four = weeks.slice(0, 4);
+        const map = new Map();
+        four.forEach(w => w.students.forEach(s => {
+            const t = map.get(s.id) || { id: s.id, stars: 0, present: 0, excused: 0, unexcused: 0 };
+            t.name = s.name;
+            t.stars += clamp(s.points);
+            t.present += count([s], 'present');
+            t.excused += count([s], 'absent_excused');
+            t.unexcused += count([s], 'absent_unexcused');
+            map.set(s.id, t);
+        }));
+        const students = [...map.values()];
+        const range = `${four[0].dateLabel} – ${four[3].dateLabel}`;
+        const batch = writeBatch(db);
+        batch.set(doc(db, ARC, 'month_' + four[0].id), {
+            type: 'month', scale: MAX, title: `الشهر ${archives.filter(a => a.type === 'month').length + 1} (${range})`,
+            dateLabel: range, createdAt: four[3].createdAt, students, studentsCount: students.length,
+            excusedCount: students.reduce((n, s) => n + s.excused, 0),
+            unexcusedCount: students.reduce((n, s) => n + s.unexcused, 0),
+            weeks: four.map(w => ({ label: w.dateLabel, students: w.students }))
+        });
+        four.forEach(w => batch.delete(doc(db, ARC, w.id)));
+        await batch.commit();
+        made++;
+    }
+}
+
+window.saveCurrentWeekArchive = async () => {
+    try {
+        const students = await all("students");
+        if (!students.length) return alert("لا يوجد طلاب.");
+        await setDoc(doc(db, ARC, await weekId()), weekDoc(snapshot(students), { title: `الأسبوع الحالي (${today()})`, closed: false, isAuto: false }));
+        showToast("تم حفظ الأسبوع الحالي ✅");
+    } catch (e) { console.error(e); alert("تعذّر الحفظ، حاول مرة ثانية."); }
+};
+
+let busy = false;
+window.startNewWeekWithArchive = async () => {
+    if (busy) return;
+    busy = true;
+    try {
+        const students = await all("students");
+        const snap = snapshot(students);
+        if (!snap.some(s => DAYS.some(d => s[d] || s[d + 'Status']))) return alert("لا يوجد أي تسجيل لهذا الأسبوع.");
+        if (!confirm("سيتم أرشفة هذا الأسبوع وتصفير الأيام والنجوم. وكل 4 أسابيع تندمج بملف شهر وتُحذف ملفاتها الأسبوعية. متابعة؟")) return;
+        const id = await weekId();
+        const batch = writeBatch(db);
+        batch.set(doc(db, ARC, id), weekDoc(snap, { title: `أسبوع منتهٍ (${today()})`, closed: true, isAuto: true }));
+        const empty = { points: 0, parentAck: "", parentNote: "" };
+        DAYS.forEach(d => { empty[d] = ""; empty[d + 'Status'] = ""; });
+        students.forEach(s => batch.set(doc(db, "students", s.id), empty, { merge: true }));
+        batch.set(settingsRef, { currentWeekId: 'week_' + Date.now() }, { merge: true });
+        await batch.commit();
+        const made = await makeMonths();
+        showToast(made ? "تم إنشاء ملف الشهر ✅" : "بدأ أسبوع جديد ✅");
+    } catch (e) { console.error(e); alert("حدث خطأ، تأكد من الإنترنت وحاول مرة ثانية."); }
+    finally { busy = false; }
+};
+
+async function downloadImage(title, list, max) {
+    await Promise.all(['500 20px Tajawal', '800 20px Tajawal'].map(f => document.fonts.load(f, 'حلقة')));
+    const students = [...list].sort((a, b) => b.stars - a.stars);
+    const W = 760, row = 52, top = 270, H = top + students.length * row + 30;
+    const c = document.createElement('canvas');
+    c.width = W * 2; c.height = H * 2;
+    const x = c.getContext('2d');
+    x.scale(2, 2); x.direction = 'rtl'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    const box = (bx, y, w, h, color) => { x.fillStyle = color; x.fillRect(bx, y, w, h); };
+    const text = (t, px, y, size, color, weight = 800, width) => { x.font = `${weight} ${size}px Tajawal`; x.fillStyle = color; x.fillText(t, px, y, width); };
+    const pct = n => Math.round(n / max * 100) + '%';
+    box(0, 0, W, H, '#fff'); box(0, 0, W, 130, '#1b4332');
+    text('حلقة سعيد بن زيد', W / 2, 42, 30, '#faedcd');
+    text(title, W / 2, 80, 18, '#fff', 500, W - 40);
+    text(`عدد الطلاب: ${students.length}`, W / 2, 108, 17, '#fff', 500);
+    const best = students[0]?.stars ?? 0;
+    box(24, 148, W - 48, 70, '#faedcd');
+    text(`🏆 الأكثر جمعاً للنجوم: ${best} من ${max} (${pct(best)})`, W / 2, 168, 17, '#1b4332');
+    text(students.filter(s => s.stars === best).map(s => s.name).join('، '), W / 2, 196, 22, '#5c4018', 800, W - 80);
+    const cols = [600, 420, 320, 235, 150, 65];
+    ['الطالب', 'النجوم', 'النسبة', 'الحضور', 'غياب مبرر', 'غير مبرر'].forEach((h, i) => text(h, cols[i], 250, 16, '#1b4332'));
+    students.forEach((s, i) => {
+        const y = top + i * row;
+        if (i % 2 === 0) box(24, y, W - 48, row, '#f1f8f5');
+        text(`${students.findIndex(o => o.stars === s.stars) + 1}. ${s.name}`, cols[0], y + 26, 18, '#212529', 800, 260);
+        [`${s.stars}/${max}`, pct(s.stars), s.present, s.excused, s.unexcused].forEach((v, k) =>
+            text(String(v), cols[k + 1], y + 26, 18, ['#1b4332', '#1b4332', '#2b9348', '#b5651d', '#d90429'][k]));
+    });
+    c.toBlob(blob => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = title.replace(/[^\p{L}\p{N}]+/gu, '_') + '.png';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    });
+}
+const weekRows = list => list.map(s => ({ name: s.name, stars: clamp(s.points), present: count([s], 'present'), excused: count([s], 'absent_excused'), unexcused: count([s], 'absent_unexcused') }));
+
+const originalPrint = window.printArchivedReport;
+window.printArchivedReport = async (id, mode) => {
+    if (!id.startsWith('month_') && mode !== 'image') return originalPrint(id, mode);
+    const m = (await getDoc(doc(db, ARC, id))).data();
+    if (!m) return;
+    if (mode !== 'full' && mode !== 'absence') {
+        if (m.scale !== MAX) return alert("هذا أرشيف قديم قبل نظام المئة نجمة.");
+        if (mode === 'image') return downloadImage(m.title, weekRows(m.students), MAX);
+        const i = Number(mode.slice(4));
+        return downloadImage(`الأسبوع ${i + 1} (${m.weeks[i].label})`, weekRows(m.weeks[i].students), MAX);
+    }
+    if (mode === 'absence') return downloadImage(m.title, m.students, MAX * 4);
+    const mark = { present: 'حاضر', absent_excused: 'غائب مبرر', absent_unexcused: 'غائب غير مبرر' };
+    const names = ['الخميس', 'الجمعة', 'السبت'];
+    document.getElementById('printable-report').innerHTML = `<div class="report-header"><h1>${esc(m.title)}</h1></div>` +
+        m.students.map(s => `<div class="report-student-card"><div class="report-student-name">${esc(s.name)} — ⭐ ${s.stars} من ${MAX * 4} (${Math.round(s.stars / (MAX * 4) * 100)}%) | حضور ${s.present} | مبرر ${s.excused} | غير مبرر ${s.unexcused}</div>` +
+            m.weeks.map((w, i) => {
+                const st = w.students.find(o => (s.id && o.id === s.id) || o.name === s.name);
+                return st ? `<div class="report-day-row">الأسبوع ${i + 1}: ${DAYS.map((d, k) => `${names[k]}: ${mark[st[d + 'Status']] || 'غير محدد'}${st[d] ? ' (' + esc(st[d]) + ')' : ''}`).join(' ، ')}</div>` : '';
+            }).join('') + '</div>').join('');
+    window.print();
+};
+
+// أزرار الصور داخل الأرشيف
+const listEl = document.getElementById('archives-list');
+const addButton = (box, label, id, mode) => {
+    const b = document.createElement('button');
+    b.className = 'btn btn-gold btn-sm';
+    b.textContent = label;
+    b.onclick = () => window.printArchivedReport(id, mode);
+    box.append(b);
+};
+const decorate = () => listEl.querySelectorAll('.archive-actions:not([data-done])').forEach(box => {
+    box.dataset.done = '1';
+    const id = box.querySelector('button').getAttribute('onclick').split("'")[1];
+    if (!id.startsWith('month_')) return addButton(box, '🖼️ صورة الأسبوع', id, 'image');
+    box.querySelectorAll('button[onclick]').forEach(b => {
+        const o = b.getAttribute('onclick');
+        if (o.includes("'full'")) b.textContent = '📄 تفاصيل الشهر PDF';
+        if (o.includes("'absence'")) b.textContent = '🖼️ صورة الشهر';
+    });
+    [0, 1, 2, 3].forEach(i => addButton(box, `🖼️ الأسبوع ${i + 1}`, id, 'week' + i));
+});
+new MutationObserver(decorate).observe(listEl, { childList: true });
+decorate();
+
+// النجوم: من 0 إلى 100 كل أسبوع
+const display = document.getElementById('edit-points-display');
+const shown = () => parseInt(display.textContent, 10) || 0;
+const originalAdjust = window.adjustPoints;
+window.adjustPoints = n => originalAdjust(clamp(shown() + n) - shown());
+const input = document.createElement('input');
+input.type = 'number'; input.min = 0; input.max = MAX;
+input.className = 'form-control';
+input.placeholder = 'اكتب نجوم هذا الأسبوع (من 100)';
+input.style.marginTop = '6px';
+input.onchange = () => { if (input.value !== '') window.adjustPoints(Number(input.value) - shown()); input.value = ''; };
+display.closest('.form-group').append(input);
+document.getElementById('detail-points').insertAdjacentText('afterend', ' / 100');
+document.getElementById('detail-points').previousSibling.textContent = '⭐ نجوم الأسبوع: ';
+
+window.addStudent = async () => {
+    const el = document.getElementById('new-student-name');
+    const name = el.value.trim();
+    if (!name) return;
+    const data = { name, points: 0, photo: "", phone: "", desc: "مسار تصحيح التلاوة - جزء عم وتبارك", parentAck: "", parentNote: "" };
+    DAYS.forEach(d => { data[d] = ""; data[d + 'Status'] = ""; });
+    await addDoc(collection(db, "students"), data);
+    el.value = "";
+    showToast("تمت إضافة الطالب");
+};
+
+const zero = document.createElement('button');
+zero.className = 'btn btn-outline';
+zero.style.marginBottom = '10px';
+zero.textContent = '0️⃣ تصفير نجوم الجميع (مرة وحدة عند التركيب)';
+zero.onclick = async () => {
+    if (!confirm("سيتم تصفير نجوم كل الطلاب. متابعة؟")) return;
+    const batch = writeBatch(db);
+    (await all("students")).forEach(s => batch.set(doc(db, "students", s.id), { points: 0 }, { merge: true }));
+    await batch.commit();
+    showToast("تم التصفير ✅");
+};
+listEl.before(zero);
+
+const btn = document.createElement('button');
+btn.className = 'btn btn-outline';
+btn.style.marginBottom = '10px';
+btn.textContent = '📦 دمج كل 4 أسابيع منتهية بملف شهر';
+btn.onclick = async () => {
+    if (!confirm("سيتم دمج كل 4 أسابيع منتهية بملف شهر وحذف ملفاتها الأسبوعية. متابعة؟")) return;
+    try { showToast(await makeMonths() ? "تم الدمج ✅" : "لسا ما اكتملت 4 أسابيع"); }
+    catch (e) { console.error(e); alert("تعذّر الدمج، حاول مرة ثانية."); }
+};
+listEl.before(btn);
+
+// تقصير شاشة الترحيب
+setTimeout(() => document.getElementById('splash-screen').classList.add('hidden'), 1500);
+
+// ترتيب الشهر الحالي: الأسابيع المنتهية غير المدموجة + الأسبوع الجاري
+const rank = document.createElement('button');
+rank.className = 'btn btn-primary';
+rank.style.marginBottom = '10px';
+rank.textContent = '🏆 ترتيب الشهر الحالي';
+const out = document.createElement('div');
+rank.onclick = async () => {
+    try {
+        const weeks = (await all(ARC)).filter(a => a.closed === true && a.scale === MAX).map(w => w.students);
+        const live = snapshot(await all("students"));
+        if (live.some(s => s.points || DAYS.some(d => s[d + 'Status']))) weeks.push(live);
+        if (!weeks.length) return showToast("لا يوجد تسجيل لهذا الشهر بعد");
+        const max = MAX * weeks.length;
+        const rows = live.map(s => {
+            const own = weeks.flatMap(w => w.filter(o => o.id === s.id));
+            return { name: s.name, stars: own.reduce((n, o) => n + clamp(o.points), 0), present: count(own, 'present'), excused: count(own, 'absent_excused'), unexcused: count(own, 'absent_unexcused') };
+        }).sort((a, b) => b.stars - a.stars);
+        out.innerHTML = `<p class="archive-meta">عدد الأسابيع المحسوبة: ${weeks.length}</p>` + rows.map(r =>
+            `<div class="archive-item">${rows.findIndex(o => o.stars === r.stars) + 1}. ${esc(r.name)}: ⭐ ${r.stars} من ${max} (${Math.round(r.stars / max * 100)}%)</div>`).join('');
+        const img = document.createElement('button');
+        img.className = 'btn btn-gold';
+        img.style.marginBottom = '10px';
+        img.textContent = '🖼️ تنزيل صورة الترتيب';
+        img.onclick = () => downloadImage(`ترتيب الشهر الحالي (${today()})`, rows, max);
+        out.append(img);
+    } catch (e) { console.error(e); alert("تعذّر تحميل الترتيب."); }
+};
+listEl.before(rank, out);
+
+// سجل الأسابيع السابقة لولي الأمر
+const history = document.createElement('div');
+history.className = 'card';
+document.getElementById('parent-phone-input').closest('.card').before(history);
+const openStudent = window.openStudentDetails;
+let shownId = null;
+window.openStudentDetails = async id => {
+    openStudent(id);
+    shownId = id;
+    const head = '<h3 style="font-size:15px; color:var(--primary); margin-bottom:8px;">📚 سجل الأسابيع السابقة</h3>';
+    history.innerHTML = head + 'جاري التحميل...';
+    try {
+        const weeks = (await all(ARC)).filter(a => a.scale === MAX).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+            .flatMap(a => a.type === 'month' ? a.weeks : a.closed ? [{ label: a.dateLabel, students: a.students, at: a.createdAt }] : [])
+            .map((w, i) => ({ ...w, i }));
+        if (shownId !== id) return;
+        const rows = weeks.reverse().map(w => {
+            const s = w.students.find(o => o.id === id);
+            return s ? `<div class="archive-item"><div class="archive-title">${esc(w.label)}: ⭐ ${clamp(s.points)} من ${MAX}</div>حضور ${count([s], 'present')} | غياب مبرر ${count([s], 'absent_excused')} | غير مبرر ${count([s], 'absent_unexcused')}</div>` : '';
+        }).join('');
+        history.innerHTML = head + (rows || 'لا توجد أسابيع سابقة بعد.');
+    } catch (e) { console.error(e); history.innerHTML = head + 'تعذّر تحميل السجل.'; }
+};
+</script>
 </body>
 </html>
